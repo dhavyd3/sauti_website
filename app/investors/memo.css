@@ -488,12 +488,20 @@
   background: #ecf6f0;
 }
 
+.memo-rank tr.is-roll td {
+  background: #f6f9f7;
+}
+
 .memo-rank tbody tr:hover td {
   background: var(--paper);
 }
 
 .memo-rank tbody tr.is-sel:hover td {
   background: #e2f1e8;
+}
+
+.memo-rank tbody tr.is-roll:hover td {
+  background: #edf4f0;
 }
 
 /* --------------------------------------------------------- Model panel */

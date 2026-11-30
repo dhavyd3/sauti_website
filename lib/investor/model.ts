@@ -82,6 +82,7 @@ export function num(v: number): string {
 /** How a slider's value is shown next to its label. */
 export function formatParam(k: ParamKey, v: number): string {
   const u = PARAMS[k].unit;
+  if (k === "expand") return v === 0 ? "Off" : v + " a year";
   if (u === "USD") return v < 10 ? "$" + v.toFixed(2) : usd(v);
   if (u === "%") return (v % 1 ? v.toFixed(1) : v) + "%";
   if (u === "×") return v.toFixed(1) + "×";
@@ -111,12 +112,13 @@ export function contractYear(c: Country, x: Inputs, fees: Fees) {
 
 function pct(arr: number[], v: number) {
   const n = arr.length;
-  let c = 0;
+  let below = 0;
+  let equal = 0;
   for (let i = 0; i < n; i++) {
-    if (arr[i] < v) c++;
-    else if (arr[i] === v) c += 0.5;
+    if (arr[i] < v) below++;
+    else if (arr[i] === v) equal++;
   }
-  return n > 1 ? c / (n - 1) : 0.5;
+  return n > 1 ? Math.min(1, (below + Math.max(0, equal - 1) / 2) / (n - 1)) : 0.5;
 }
 
 /** Road and maternal deaths a year. */
@@ -162,6 +164,29 @@ export function presetSelection(p: Preset, ranked: Scored[]): Selection {
   if (p === "wave") [4, 5, 5, 6].forEach((y, i) => r[i] && (sel[r[i].c.iso] = y));
   if (p === "broad") r.slice(0, 14).forEach((x, i) => (sel[x.c.iso] = Math.min(10, 4 + Math.floor(i / 2))));
   return sel;
+}
+
+/** Add top-ranked countries after the last planned contract, at a fractional yearly rate. */
+export function expandPlan(plan: Selection, ranked: Scored[], perYear: number, years = 10) {
+  const full = { ...plan };
+  const added: Selection = {};
+  const planned = Object.keys(plan);
+  if (!planned.length || !(perYear > 0)) return { plan: full, added };
+
+  const last = planned.reduce((latest, iso) => Math.max(latest, plan[iso]), 0);
+  const queue = ranked.map((row) => row.c.iso).filter((iso) => full[iso] == null);
+  let target = 0;
+  let count = 0;
+  for (let year = last + 1; year <= years && queue.length; year++) {
+    target += perYear;
+    while (count < Math.floor(target + 1e-9) && queue.length) {
+      const iso = queue.shift()!;
+      full[iso] = year;
+      added[iso] = year;
+      count++;
+    }
+  }
+  return { plan: full, added };
 }
 
 /* ------------------------------------------------------------ The model */
@@ -291,47 +316,60 @@ export function quantile(a: number[], q: number) {
   return s[l] + (s[h] - s[l]) * (i - l);
 }
 
+/** Seeded PRNG used by the memo's Monte Carlo (mulberry32). */
+export const MC_SEED = 2026;
+
+function nextRandom(o: McSamples) {
+  o.rngState = (o.rngState + 0x6d2b79f5) >>> 0;
+  let t = o.rngState;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
 /** Triangular draw between a and b with mode c. */
-function tri(a: number, c: number, b: number) {
+function tri(a: number, c: number, b: number, rng: () => number) {
   if (b <= a) return c;
   c = Math.min(Math.max(c, a), b);
-  const u = Math.random();
+  const u = rng();
   const f = (c - a) / (b - a);
   return u < f ? a + Math.sqrt(u * (b - a) * (c - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - c));
 }
 
-export type McSamples = { rev: number[]; res: number[]; signed: number[]; deaths: number[]; cpdaly: number[]; moic: number[]; be: number[] };
-export const emptySamples = (): McSamples => ({ rev: [], res: [], signed: [], deaths: [], cpdaly: [], moic: [], be: [] });
+export type McSamples = { rev: number[]; res: number[]; signed: number[]; deaths: number[]; cpdaly: number[]; moic: number[]; be: number[]; rngState: number };
+type McSeries = Exclude<keyof McSamples, "rngState">;
+export const emptySamples = (): McSamples => ({ rev: [], res: [], signed: [], deaths: [], cpdaly: [], moic: [], be: [], rngState: MC_SEED >>> 0 });
 
 /** One Monte Carlo run: contract delays, lost contracts and correlated market conditions. Adds its outcomes to `o`. */
 export function monteCarloRun(S: Inputs, sel: Selection, fees: Fees, o: McSamples) {
+  const rng = () => nextRandom(o);
   const x = { ...S };
-  const m = tri(0.6, 1, 1.35);
+  const m = tri(0.6, 1, 1.35, rng);
   x.capture = Math.min(90, S.capture * m);
   x.feeCapita = S.feeCapita * m;
   x.tariffShare = Math.min(100, S.tariffShare * m);
-  x.workers = S.workers * tri(0.3, 1, 1.4) * m;
-  x.insUptake = Math.min(90, S.insUptake * m * tri(0.5, 1, 1.3));
-  x.responderPay = tri(S.responderPay * 0.75, S.responderPay, S.responderPay * 1.5);
-  x.overhead = tri(S.overhead * 0.8, S.overhead, Math.min(70, S.overhead * 1.5));
-  x.respCost = tri(S.respCost * 0.7, S.respCost, S.respCost * 1.8);
-  x.opex = tri(S.opex * 0.85, S.opex, S.opex * 1.8);
-  x.injPerDeath = tri(Math.max(2, S.injPerDeath * 0.7), S.injPerDeath, S.injPerDeath * 2);
-  x.redTrauma = tri(15, S.redTrauma, 34);
-  x.redMat = tri(Math.max(5, S.redMat * 0.5), S.redMat, Math.min(45, S.redMat * 1.3));
-  x.multiple = tri(Math.max(1, S.multiple * 0.5), S.multiple, S.multiple * 2);
+  x.workers = S.workers * tri(0.3, 1, 1.4, rng) * m;
+  x.insUptake = Math.min(90, S.insUptake * m * tri(0.5, 1, 1.3, rng));
+  x.responderPay = tri(S.responderPay * 0.75, S.responderPay, S.responderPay * 1.5, rng);
+  x.overhead = tri(S.overhead * 0.8, S.overhead, Math.min(70, S.overhead * 1.5), rng);
+  x.respCost = tri(S.respCost * 0.7, S.respCost, S.respCost * 1.8, rng);
+  x.opex = tri(S.opex * 0.85, S.opex, S.opex * 1.8, rng);
+  x.injPerDeath = tri(Math.max(2, S.injPerDeath * 0.7), S.injPerDeath, S.injPerDeath * 2, rng);
+  x.redTrauma = tri(15, S.redTrauma, 34, rng);
+  x.redMat = tri(Math.max(5, S.redMat * 0.5), S.redMat, Math.min(45, S.redMat * 1.3), rng);
+  x.multiple = tri(Math.max(1, S.multiple * 0.5), S.multiple, S.multiple * 2, rng);
 
   const sched: Schedule = {};
   let nSigned = 0;
   Object.keys(sel).forEach((iso) => {
     const p = (iso === "UGA" ? S.pSignUG : S.pSign) / 100;
     let y = sel[iso];
-    while (y <= 10 && Math.random() > p) y++;
+    while (y <= 10 && rng() > p) y++;
     let lost = 99;
     if (y <= 10) {
       nSigned++;
       for (let t = y + 1; t <= 10; t++) {
-        if (Math.random() < S.pLoss / 100) {
+        if (rng() < S.pLoss / 100) {
           lost = t;
           break;
         }
@@ -354,7 +392,7 @@ export type McRow = { label: string; cautious: string; median: string; strong: s
 
 /** P10, median and P90 of each outcome; for costs and years "cautious" is the high end. */
 export function summariseMc(o: McSamples, contracts: number): { rows: McRow[]; lossShare: number } {
-  const defs: [string, keyof McSamples, (v: number) => string, boolean][] = [
+  const defs: [string, McSeries, (v: number) => string, boolean][] = [
     ["Contracts signed by year 10", "signed", (v) => Math.round(v) + " of " + contracts, false],
     ["Revenue, year 10", "rev", usd, false],
     ["Operating result, year 10", "res", usd, false],

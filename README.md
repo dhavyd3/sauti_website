@@ -57,14 +57,14 @@ In `lib/content.ts`, under `founder`. While `ready: false`, the note is left off
 `/investors` is the investor memo (from the client's `index.html`, November 2026) in the site's design, with the same interactive model: inputs, scenarios, charts, the country ranking and the Monte Carlo. It asks search engines not to list it, as the original did, and it is not in the sitemap.
 
 - Text: `components/investor/InvestorMemo.tsx` (opening, contract and model sections) and `components/investor/MemoText.tsx` (market, data, evidence, round, contact, sources).
-- Calculations: `lib/investor/model.ts`, a line-by-line port of the memo's script. Its figures were checked against the original.
+- Calculations: `lib/investor/model.ts`, a line-by-line port of the memo's script. Its figures were checked against the original. The Contracts inputs include rolling expansion: after the last planned contract, the model adds the highest-ranked unselected countries at the chosen rate, carrying fractional countries forward. The Uganda-only preset turns expansion off. Monte Carlo results use the memo's reproducible seed, 2026.
 - Country data and input ranges: `lib/investor/data.ts`, generated from the memo. If the client sends a new version of the memo, regenerate it instead of editing by hand:
 
   ```bash
-  python scripts/extract-investor-memo.py path/to/index.html lib/investor/data.ts
+  python3 scripts/extract-investor-memo.py path/to/index.html lib/investor/data.ts
   ```
 
-- Sources are numbered 1 to 14 in the order of the list at the bottom of the page. The original memo numbered them with gaps (no 5, 12 or 13), so after regenerating `data.ts` renumber the `[n]` notes in it: 6→5, 7→6, 8→7, 9→8, 10→9, 11→10, 14→11, 15→12, 16→13, 17→14.
+- The extractor normalizes the memo's source-number gaps to the website's consecutive numbering, so do not renumber the generated notes by hand.
 
 - Styles: `app/investors/memo.css`.
 - Section navigation (`components/investor/MemoNav.tsx`): a contents row under the opening that scrolls with the page, and, while reading, a switcher inside the site header showing the current section and how far through the memo you are, with a list to jump between sections. Nothing is pinned over the text: the switcher travels with the header, which hides while you scroll down. On this page it takes the place of the header's Get in touch button; its list ends with Get in touch.

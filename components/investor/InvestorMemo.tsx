@@ -11,6 +11,8 @@ import {
   DEFAULTS,
   deathsPerYear,
   emptySamples,
+  expandPlan,
+  MC_SEED,
   monteCarloRun,
   num,
   pool,
@@ -90,7 +92,8 @@ export function InvestorMemo() {
   const dExcl = useDeferredValue(excl);
 
   const ranked = useMemo(() => scoreCountries(dS, dExcl), [dS, dExcl]);
-  const r = useMemo(() => runModel(dS, dSel, dFees), [dS, dSel, dFees]);
+  const expansion = useMemo(() => expandPlan(dSel, ranked, dS.expand), [dSel, ranked, dS.expand]);
+  const r = useMemo(() => runModel(dS, expansion.plan, dFees), [dS, expansion.plan, dFees]);
 
   const tam = useMemo(() => {
     let total = 0;
@@ -111,6 +114,7 @@ export function InvestorMemo() {
 
   const applyPreset = (p: Preset) => {
     setSel(presetSelection(p, scoreCountries(S, excl)));
+    setS((prev) => ({ ...prev, expand: p === "one" ? 0 : prev.expand || DEFAULTS.expand }));
     setPreset(p);
   };
 
@@ -159,7 +163,8 @@ export function InvestorMemo() {
   const runMonteCarlo = () => {
     if (mc.state === "running") return;
     const id = ++mcRun.current;
-    const inputs = S, selection = sel, feeSet = fees;
+    const inputs = S, feeSet = fees;
+    const selection = expandPlan(sel, scoreCountries(S, excl), S.expand).plan;
     const samples = emptySamples();
     let done = 0;
     setMc({ state: "running", done: 0 });
@@ -178,7 +183,7 @@ export function InvestorMemo() {
     requestAnimationFrame(step);
   };
 
-  const mcStale = mc.state === "done" && (mc.inputs !== S || mc.sel !== sel || mc.fees !== fees);
+  const mcStale = mc.state === "done" && (mc.inputs !== S || JSON.stringify(mc.sel) !== JSON.stringify(expansion.plan) || mc.fees !== fees);
 
   const selNames = Object.keys(sel)
     .sort((a, b) => sel[a] - sel[b])
@@ -221,13 +226,16 @@ export function InvestorMemo() {
                   ))}
                 </div>
                 <p className="memo-small num" style={{ marginTop: 10 }}>
-                  {selNames.length} {selNames.length === 1 ? "contract" : "contracts"}: {selNames.join(", ")}
+                  {selNames.length} planned {selNames.length === 1 ? "contract" : "contracts"}: {selNames.join(", ")}
+                  {Object.keys(expansion.added).length > 0 &&
+                    ` · plus ${Object.keys(expansion.added).length} by rolling expansion, ${Object.keys(expansion.plan).length} countries by year 10`}
                 </p>
                 <p className="memo-small">
                   Contract years are set per country in the <a href="#countries">Countries</a> section.
                 </p>
                 <Slider k="rampYears" value={S.rampYears} onChange={setInput} />
                 <Slider k="capture" value={S.capture} onChange={setInput} />
+                <Slider k="expand" value={S.expand} onChange={setInput} />
               </Group>
 
               <Group title="Government fees" open>
@@ -308,7 +316,7 @@ export function InvestorMemo() {
                     </>
                   ) : mc.state === "done" ? (
                     <span className="memo-small">
-                      {MC_RUNS.toLocaleString("en-US")} runs. Probability of returning less than the investment within these scenarios: {Math.round(mc.lossShare * 100)}%. Company failure before the first contract is not modelled.
+                      {MC_RUNS.toLocaleString("en-US")} runs (seed {MC_SEED}, reproducible). Probability of returning less than the investment within these scenarios: {Math.round(mc.lossShare * 100)}%. Company failure before the first contract is not modelled.
                       {mcStale && <b className="mc__stale"> Inputs have changed since this run.</b>}
                     </span>
                   ) : (
@@ -366,7 +374,7 @@ export function InvestorMemo() {
             <input type="checkbox" checked={excl} onChange={(event) => toggleConflict(event.target.checked)} />
             <span>Leave out countries where operating is impractical today (active conflict or sanctions)</span>
           </label>
-          <RankTable ranked={ranked} sel={dSel} x={dS} fees={dFees} onToggle={toggleCountry} onYear={setYear} />
+          <RankTable ranked={ranked} sel={dSel} rolling={expansion.added} x={dS} fees={dFees} onToggle={toggleCountry} onYear={setYear} />
           <p className="memo-fn">
             Population 2025; deaths are WHO road traffic deaths (2019 rate) plus maternal deaths (births × 2023 ratio), applied to 2025 population. Contract value uses the model&apos;s current prices at full scope. Insurance: share covered by any health insurance in the latest DHS; blank where not surveyed, in which case the score uses the other four measures.
           </p>
@@ -727,7 +735,7 @@ const Outputs = memo(function Outputs({
               {tab === "how" && (
                 <div className="view memo-method" id="v-how" role="tabpanel" aria-labelledby="t-how" key="how">
                   <p>
-                    <b>Contracts.</b> A country enters in its contract year. Its contract scope grows in equal steps to the whole population over the rollout period. Technical preparation and the country team start one year before signing.
+                    <b>Contracts.</b> A country enters in its contract year. Its contract scope grows in equal steps to the whole population over the rollout period. Technical preparation and the country team start one year before signing. After the last planned contract, rolling expansion adds the highest-ranked unselected countries at the chosen rate each year, with fractions carried forward.
                   </p>
                   <p>
                     <b>Government revenue.</b> Setup = number of dispatch centres × fee per centre, invoiced half at signing and half a year later; centres = population ÷ people per centre, rounded up. Annual service fee = people in scope × fee per person. Per-dispatch fee = dispatches × price, where the price is a share of Kenya&apos;s per-evacuation tariff.
@@ -766,6 +774,7 @@ const Outputs = memo(function Outputs({
 const RankTable = memo(function RankTable({
   ranked,
   sel,
+  rolling,
   x,
   fees,
   onToggle,
@@ -773,6 +782,7 @@ const RankTable = memo(function RankTable({
 }: {
   ranked: Scored[];
   sel: Selection;
+  rolling: Selection;
   x: Inputs;
   fees: Fees;
   onToggle: (iso: string, on: boolean) => void;
@@ -801,10 +811,11 @@ const RankTable = memo(function RankTable({
                 {ranked.map((row, i) => {
                   const c = row.c;
                   const on = sel[c.iso] != null;
+                  const rollingYear = rolling[c.iso];
                   const cv = contractYear(c, x, fees);
                   const deaths = deathsPerYear(c);
                   return (
-                    <tr key={c.iso} className={on ? "is-sel" : undefined}>
+                    <tr key={c.iso} className={on ? "is-sel" : rollingYear != null ? "is-roll" : undefined}>
                       <td className="n">{i + 1}</td>
                       <td>
                         <input type="checkbox" className="chk" checked={on} onChange={(event) => onToggle(c.iso, event.target.checked)} aria-label={`Include ${c.name}`} />
@@ -819,7 +830,7 @@ const RankTable = memo(function RankTable({
                       <td className="n">{c.ins != null ? c.ins + "%" : "–"}</td>
                       <td className="n">{usd(cv.annual + cv.disp)}</td>
                       <td>
-                        {on && (
+                        {on ? (
                           <select className="yr" value={sel[c.iso]} onChange={(event) => onYear(c.iso, parseInt(event.target.value, 10))} aria-label={`Contract year for ${c.name}`}>
                             {Array.from({ length: 10 }, (_, j) => j + 1).map((yv) => (
                               <option key={yv} value={yv}>
@@ -827,7 +838,7 @@ const RankTable = memo(function RankTable({
                               </option>
                             ))}
                           </select>
-                        )}
+                        ) : rollingYear != null ? <span className="memo-small num">Y{rollingYear} · rolling</span> : null}
                       </td>
                     </tr>
                   );

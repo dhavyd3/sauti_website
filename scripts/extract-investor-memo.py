@@ -5,13 +5,45 @@ import sys
 src, out = sys.argv[1], sys.argv[2]
 html = open(src, encoding="utf-8").read()
 
-d = re.search(r"var D=\[\s*(.*?)\]\.map\(", html, re.S).group(1).strip()
-p = re.search(r"var P=\{\s*(.*?)\n\};", html, re.S).group(1).strip()
-conflict = re.search(r"var CONFLICT=\{(.*?)\};", html).group(1)
-isos = re.findall(r"([A-Z]{3}):1", conflict)
+country_data = re.search(r"var D=\[\s*(.*?)\]\.map\(", html, re.S)
+if not country_data:
+    country_data = re.search(r"return\s*\[\s*(.*?)\]\s*\.map\(function\(r\)", html, re.S)
+if not country_data:
+    raise ValueError("could not find the country rows in the investor memo")
+d = country_data.group(1).strip()
+
+param_data = re.search(r"var P=\{\s*(.*?)\n\};", html, re.S)
+if param_data:
+    p_lines = [line.strip().rstrip(",") for line in param_data.group(1).splitlines() if line.strip()]
+else:
+    params_at = html.find("Model inputs:")
+    params_end = html.find("\n};", params_at)
+    if params_at < 0 or params_end < 0:
+        raise ValueError("could not find the model inputs in the investor memo")
+    param_block = html[params_at:params_end]
+    entries = re.findall(r"^\s*([A-Za-z_$][\w$]*):(\[[^\n]*\])\s*,?$", param_block, re.M)
+    p_lines = [key + ":" + value for key, value in entries]
+    if not p_lines:
+        raise ValueError("could not parse the model inputs in the investor memo")
+
+conflict_array = re.search(r"var\s+CONFLICT\s*=\s*\[([^\]]*)\]", html)
+if conflict_array:
+    isos = re.findall(r"[\"']([A-Z]{3})[\"']", conflict_array.group(1))
+else:
+    conflict_object = re.search(r"var\s+CONFLICT\s*=\s*\{(.*?)\};", html, re.S)
+    if not conflict_object:
+        raise ValueError("could not find the conflict-country list in the investor memo")
+    isos = re.findall(r"([A-Z]{3}):1", conflict_object.group(1))
+
+# The original memo leaves gaps in its source numbers; the website numbers its
+# Sources list consecutively. Normalize citation numbers in generated notes.
+source_numbers = {6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 14: 11, 15: 12, 16: 13, 17: 14}
+p_lines = [
+    re.sub(r"\[(\d+)\]", lambda m: "[" + str(source_numbers.get(int(m.group(1)), int(m.group(1)))) + "]", line)
+    for line in p_lines
+]
 
 rows = re.findall(r"\[[^\[\]]*\]", d)
-p_lines = [line.strip().rstrip(",") for line in p.splitlines() if line.strip()]
 
 ts = []
 ts.append("/* Generated from the investor memo (index.html, November 2026). Do not edit by hand: */")
