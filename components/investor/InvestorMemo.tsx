@@ -217,6 +217,10 @@ export function InvestorMemo() {
 
           <div className="panel">
             <aside className="panel__inputs" aria-label="Model inputs">
+              <div className="panel__inputs-head">
+                <h3>Model assumptions</h3>
+                <p>Change an input to update the forecast.</p>
+              </div>
               <Group title="Contracts" open>
                 <div className="presets" role="group" aria-label="Country scenario">
                   {PRESETS.map((p) => (
@@ -297,6 +301,13 @@ export function InvestorMemo() {
             </aside>
 
             <div className="panel__out">
+              <div className="panel__out-head">
+                <div>
+                  <h3>Model outputs</h3>
+                  <p>Recalculated from the selected assumptions.</p>
+                </div>
+                <span className="panel__out-mode">Base case · on plan</span>
+              </div>
               <Outputs r={r} x={dS} fees={dFees} tab={tab} onTab={setTab} mcMoic={mc.state === "done" ? mc.moic : null} />
               {/* Monte Carlo */}
               <div className="mc">
@@ -307,7 +318,7 @@ export function InvestorMemo() {
                 <div className="mc__status">
                   {mc.state === "running" ? (
                     <>
-                      <div className="mc__bar" role="progressbar" aria-valuemin={0} aria-valuemax={MC_RUNS} aria-valuenow={mc.done} aria-label="Monte Carlo progress">
+                      <div className="mc__bar" role="progressbar" aria-valuemin={0} aria-valuemax={MC_RUNS} aria-valuenow={mc.done} aria-valuetext={`${mc.done.toLocaleString("en-US")} of ${MC_RUNS.toLocaleString("en-US")} runs`} aria-label="Monte Carlo progress">
                         <span style={{ transform: `scaleX(${mc.done / MC_RUNS})` }} />
                       </div>
                       <span className="memo-small num">
@@ -317,7 +328,7 @@ export function InvestorMemo() {
                   ) : mc.state === "done" ? (
                     <span className="memo-small">
                       {MC_RUNS.toLocaleString("en-US")} runs (seed {MC_SEED}, reproducible). Probability of returning less than the investment within these scenarios: {Math.round(mc.lossShare * 100)}%. Company failure before the first contract is not modelled.
-                      {mcStale && <b className="mc__stale"> Inputs have changed since this run.</b>}
+                      {mcStale && <b className="mc__stale" role="status"> Inputs have changed since this run.</b>}
                     </span>
                   ) : (
                     <span className="memo-small">{MC_RUNS.toLocaleString("en-US")} runs with contract delays, lost contracts and correlated market conditions.</span>
@@ -581,7 +592,7 @@ const Outputs = memo(function Outputs({
               <Tabs tabs={TABS} active={tab} onSelect={onTab} />
 
               {tab === "rev" && (
-                <div className="view" id="v-rev" role="tabpanel" aria-labelledby="t-rev" key="rev">
+                <div className="view" id="v-rev" role="tabpanel" aria-labelledby="t-rev" tabIndex={0} key="rev">
                   <p className="memo-small" style={{ marginBottom: 14 }}>
                     On plan: every contract signs in its planned year. Run the Monte Carlo below to see the effect of delays and lost contracts.
                   </p>
@@ -646,7 +657,7 @@ const Outputs = memo(function Outputs({
               )}
 
               {tab === "unit" && (
-                <div className="view" id="v-unit" role="tabpanel" aria-labelledby="t-unit" key="unit">
+                <div className="view" id="v-unit" role="tabpanel" aria-labelledby="t-unit" tabIndex={0} key="unit">
                   <div className="kpis">
                     <Kpi label="Cost per dispatch" value={"$" + r.varCost.toFixed(2)} sub={"AI inference $" + r.aiPerCall.toFixed(3)} />
                     <Kpi label="Govt fee per dispatch" value={"$" + r.priceD.toFixed(2)} sub={fees.dispatch ? "Contribution $" + (r.priceD - r.varCost).toFixed(2) : "Fee switched off"} />
@@ -701,7 +712,7 @@ const Outputs = memo(function Outputs({
               )}
 
               {tab === "imp" && (
-                <div className="view" id="v-imp" role="tabpanel" aria-labelledby="t-imp" key="imp">
+                <div className="view" id="v-imp" role="tabpanel" aria-labelledby="t-imp" tabIndex={0} key="imp">
                   <div className="kpis">
                     <Kpi label="Deaths averted, 10 years" value={num(r.deaths)} sub="Trauma and maternal" />
                     <Kpi label="DALYs averted, 10 years" value={num(r.dalys)} sub={x.disc + "% discount"} />
@@ -718,7 +729,7 @@ const Outputs = memo(function Outputs({
               )}
 
               {tab === "ret" && (
-                <div className="view" id="v-ret" role="tabpanel" aria-labelledby="t-ret" key="ret">
+                <div className="view" id="v-ret" role="tabpanel" aria-labelledby="t-ret" tabIndex={0} key="ret">
                   <div className="kpis">
                     <Kpi label="Your stake at exit" value={(r.stake * 100).toFixed(2) + "%"} sub={"After " + x.dilution + "% dilution"} />
                     <Kpi label="Company value at exit" value={usd(r.exitVal)} sub={x.multiple.toFixed(1) + "× recurring revenue, year " + x.exitYear} />
@@ -733,7 +744,7 @@ const Outputs = memo(function Outputs({
               )}
 
               {tab === "how" && (
-                <div className="view memo-method" id="v-how" role="tabpanel" aria-labelledby="t-how" key="how">
+                <div className="view memo-method" id="v-how" role="tabpanel" aria-labelledby="t-how" tabIndex={0} key="how">
                   <p>
                     <b>Contracts.</b> A country enters in its contract year. Its contract scope grows in equal steps to the whole population over the rollout period. Technical preparation and the country team start one year before signing. After the last planned contract, rolling expansion adds the highest-ranked unselected countries at the chosen rate each year, with fractions carried forward.
                   </p>

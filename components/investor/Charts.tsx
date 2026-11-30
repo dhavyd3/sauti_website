@@ -39,7 +39,7 @@ export function RevenueChart({ r }: { r: ModelResult }) {
   const line = "M" + pts.map(([px, py]) => `${px.toFixed(2)} ${py.toFixed(2)}`).join(" L");
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Revenue by payer and operating result by year">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Revenue by payer and operating result by year. A table with the yearly figures follows the chart.">
       {grid.map((v, i) => (
         <g key={i}>
           <line className="ch-grid" x1={pl} x2={W - pr} y1={y(v)} y2={y(v)} />
@@ -127,7 +127,8 @@ export function UnitChart({ r, responderPay, telecom, insIncident, dispatchFee }
   rows.push({ label: "Govt fee per dispatch", value: r.priceD, tone: "accent", text: "$" + r.priceD.toFixed(2) + (dispatchFee ? "" : " (off)") });
   rows.push({ label: "Insurer fee", value: insIncident, tone: "accent", text: "$" + insIncident.toFixed(2) });
   const max = Math.max(r.priceD, r.varCost, insIncident) * 1.08;
-  return <BarRows rows={rows} pl={150} rowH={34} max={max} label="Cost and price per dispatch" />;
+  const label = `Cost and price per dispatch. ${rows.map((row) => `${row.label}: ${row.text}`).join(". ")}. A detailed table follows the chart.`;
+  return <BarRows rows={rows} pl={150} rowH={34} max={max} label={label} />;
 }
 
 /** Sauti's cost per life and per DALY against the usual benchmarks. */
@@ -140,7 +141,8 @@ export function CostEffectChart({ r }: { r: ModelResult }) {
     { label: "3× GDP per capita · per DALY", value: 3 * r.gdpW, tone: "bench", text: usd(3 * r.gdpW) },
   ];
   const max = Math.max(...rows.map((z) => (isFinite(z.value) ? z.value : 0))) * 1.05 || 1;
-  return <BarRows rows={rows} pl={240} rowH={36} max={max} label="Cost-effectiveness against benchmarks" />;
+  const label = `Cost-effectiveness against benchmarks. ${rows.map((row) => `${row.label}: ${row.text}`).join(". ")}.`;
+  return <BarRows rows={rows} pl={240} rowH={36} max={max} label={label} />;
 }
 
 /** Distribution of the return multiple across the Monte Carlo runs. */
@@ -153,9 +155,11 @@ export function ReturnHistogram({ samples }: { samples: number[] | null }) {
   samples.forEach((x) => cnt[Math.min(bins - 1, Math.max(0, Math.floor(x / w)))]++);
   const cm = Math.max(...cnt);
   const bw = (W - pl - pr) / bins;
+  const belowOne = Math.round((samples.filter((x) => x < 1).length / samples.length) * 100);
+  const label = `Distribution of return multiple across ${samples.length} scenarios. The 10th percentile is ${quantile(samples, 0.1).toFixed(2)} times, the median is ${quantile(samples, 0.5).toFixed(2)} times, the 90th percentile is ${quantile(samples, 0.9).toFixed(2)} times, and ${belowOne}% are below 1 times.`;
   return (
     <>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Distribution of return multiple">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
         {cnt.map((c, i) => {
           const h = ((H - pb - 8) * c) / cm;
           return <Bar key={i} className={i * w >= 1 ? "ch-accent" : "ch-cost"} x={pl + i * bw + 1} y={H - pb - h} width={bw - 2} height={h} />;

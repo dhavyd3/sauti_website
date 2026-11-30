@@ -15,6 +15,7 @@ type Props = {
 
 /** Dark band of news cards: picture (or a plain tile), headline, short text. */
 export function NewsGrid({ items, title, viewAll, as: Heading = "h2", id }: Props) {
+  const CardHeading = Heading === "h1" ? "h2" : "h3";
   return (
     <section className="news" id={id} aria-labelledby={id ? `${id}-title` : undefined}>
       <div className="wrap">
@@ -48,7 +49,7 @@ export function NewsGrid({ items, title, viewAll, as: Heading = "h2", id }: Prop
                 <time className="news__date" dateTime={item.date}>
                   {item.label}
                 </time>
-                <h3 className="news__headline">{item.title}</h3>
+                <CardHeading className="news__headline">{item.title}</CardHeading>
                 {item.body && <p className="news__body">{item.body}</p>}
               </>
             );

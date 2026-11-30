@@ -31,7 +31,7 @@ const getServerSlot = () => null;
  *   header, which hides while you scroll down and returns when you scroll up,
  *   so it never covers anything the header does not already cover.
  *
- * Clicks glide to the section (components/SmoothScroll.tsx). Styles: memo.css.
+ * Native anchor scrolling uses globals.css; section offsets live in memo.css.
  */
 export function MemoNav() {
   const [active, setActive] = useState(-1);
@@ -156,7 +156,7 @@ export function MemoNav() {
             <div id="memo-switch-menu" className="memo-switch__menu">
               {LINKS.map((l, i) => (
                 <a key={l.id} href={`#${l.id}`} aria-current={i === active ? "location" : undefined} onClick={jumped}>
-                  <span>{String(i + 1).padStart(2, "0")}</span>
+                  <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                   {l.label}
                 </a>
               ))}

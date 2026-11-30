@@ -1,9 +1,5 @@
-/*
- * Sauti Health. The earlier site's layout (floating pill header, pill buttons,
- * rounded picture cards, curved hero edge, big footer) in black and white,
- * with green kept for highlighted words. The only scroll animation is the
- * header (pill and hide-on-scroll, see "Header"); everything else is hover.
- */
+/* Sauti Health design system. Keep the recognizable black, white and green
+   brand, then use semantic tokens for reusable site and workspace UI. */
 :root {
   color-scheme: light;
   --white: #ffffff;
@@ -20,10 +16,67 @@
   --red: #d6453a;
   --amber: #e8a90c;
 
-  --font: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Shared UI foundations. Brand primitives above stay separate from their
+     semantic roles so app surfaces can evolve without changing the site. */
+  --surface-page: var(--white);
+  --surface-subtle: var(--paper);
+  --surface-raised: var(--white);
+  --surface-dark: #0b0b0d;
+  --text-primary: var(--ink);
+  --text-secondary: var(--soft);
+  --text-inverse: var(--white);
+  --text-inverse-secondary: #a9a9ae;
+  --text-accent: var(--green-dark);
+  --border-subtle: var(--line);
+  --border-strong: #c9c9c3;
+  --border-control: #898b85;
+  --action-primary: var(--green-dark);
+  --action-primary-hover: #035832;
+  --focus-color: var(--green-dark);
+  --focus-color-inverse: var(--green-bright);
+  --status-success: #145b37;
+  --status-success-surface: #e6f3eb;
+  --status-warning: #73500a;
+  --status-warning-surface: #fbf3dc;
+  --status-error: #8f1f17;
+  --status-error-surface: #fdecea;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --type-caption: 12px;
+  --type-label: 13px;
+  --type-body: 16px;
+  --type-section: 18px;
+  --type-heading-3: 22px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+  --line-tight: 1.1;
+  --line-heading: 1.25;
+  --line-body: 1.6;
+  --radius-control: 8px;
+  --radius-panel: 14px;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+  --shadow-raised: 0 10px 28px rgba(16, 23, 21, 0.045);
+  --measure-copy: 70ch;
+
+  --font-ui: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font: var(--font-ui);
   --header-h: 80px;
   --gutter: clamp(16px, 4vw, 40px);
-  --radius: 20px;
+  --radius: var(--radius-card);
 }
 
 *,
@@ -36,21 +89,24 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  background: var(--white);
+  background: var(--surface-page);
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--white);
-  color: var(--ink);
+  background: var(--surface-page);
+  color: var(--text-primary);
   font-family: var(--font);
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: var(--type-body);
+  line-height: var(--line-body);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
 }
 
 a {
   color: inherit;
+  text-underline-offset: 0.16em;
+  text-decoration-thickness: 0.08em;
 }
 
 img {
@@ -75,17 +131,34 @@ textarea {
 button {
   background: none;
   border: 0;
+  accent-color: var(--action-primary);
 }
 
 :focus-visible {
-  outline: 2px solid var(--green);
+  outline: 3px solid var(--focus-color);
   outline-offset: 3px;
   border-radius: 6px;
+}
+
+:is(.site-header, .site-menu, .theme-dark, .news, .site-footer) :focus-visible {
+  outline-color: var(--focus-color-inverse);
+}
+
+input,
+select,
+textarea {
+  accent-color: var(--action-primary);
+  caret-color: var(--action-primary);
 }
 
 ::selection {
   background: var(--ink);
   color: var(--white);
+}
+
+:is(.theme-dark, .news, .site-footer) ::selection {
+  background: var(--green-bright);
+  color: var(--ink);
 }
 
 .wrap {
@@ -117,47 +190,9 @@ button {
   top: 12px;
 }
 
-/* --------------------------------------------------- Page transitions */
-
-/* Moving to another page (components/PageTransitions.tsx): the page you
-   leave fades out and lifts a little, the new one fades in and settles.
-   The header has its own name, so it stays put while the page changes. */
-.site-header {
-  view-transition-name: site-header;
-}
-
-::view-transition-old(root) {
-  animation: page-out 0.24s cubic-bezier(0.4, 0, 1, 1) both;
-}
-
-::view-transition-new(root) {
-  animation: page-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
-}
-
-/* Back, forward and browsers without View Transitions (app/template.tsx). */
-.page-enter {
-  animation: page-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes page-out {
-  to {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-}
-
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root),
-  .page-enter {
-    animation: none;
+  html {
+    scroll-behavior: auto;
   }
 }
 
@@ -167,37 +202,37 @@ button {
 .t-h2,
 .t-h2-sm,
 .t-h3 {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-wrap: balance;
 }
 
 .t-hero {
   font-size: clamp(38px, 5.2vw, 72px);
-  line-height: 1.03;
+  line-height: var(--line-tight);
   letter-spacing: -0.02em;
 }
 
 .t-h2 {
   font-size: clamp(30px, 3.9vw, 54px);
-  line-height: 1.07;
+  line-height: var(--line-tight);
   letter-spacing: -0.02em;
 }
 
 .t-h2-sm {
   font-size: clamp(26px, 2.7vw, 38px);
-  line-height: 1.12;
+  line-height: var(--line-tight);
   letter-spacing: -0.02em;
 }
 
 .t-h3 {
-  font-size: 22px;
-  line-height: 1.25;
+  font-size: var(--type-heading-3);
+  line-height: var(--line-heading);
   letter-spacing: -0.02em;
 }
 
 em {
   font-style: normal;
-  color: var(--green);
+  color: var(--text-accent);
 }
 
 .theme-dark em {
@@ -205,8 +240,8 @@ em {
 }
 
 .eyebrow {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--type-label);
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--soft);
@@ -221,7 +256,7 @@ em {
   font-size: clamp(17px, 1.45vw, 20px);
   line-height: 1.55;
   color: var(--soft);
-  max-width: 640px;
+  max-width: min(640px, var(--measure-copy));
   margin-top: 22px;
   text-wrap: pretty;
 }
@@ -267,9 +302,9 @@ em {
   height: var(--h);
   padding: 0 16px 0 20px;
   border: 1px solid;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
@@ -315,7 +350,7 @@ em {
 
 .btn:disabled {
   opacity: 0.55;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .btn__icon {
@@ -348,8 +383,8 @@ em {
 @media (hover: hover) {
   .btn--primary:not(:disabled):hover,
   .btn--secondary:not(:disabled):hover {
-    background: var(--green);
-    border-color: var(--green);
+    background: var(--action-primary-hover);
+    border-color: var(--action-primary-hover);
     color: var(--white);
   }
 
@@ -403,7 +438,7 @@ a:has(> .logo) {
 
 .logo__word {
   font-size: 24px;
-  font-weight: 800;
+  font-weight: var(--weight-extrabold);
   letter-spacing: -0.045em;
   line-height: 1;
 }
@@ -442,7 +477,7 @@ a:has(> .logo) {
   align-items: center;
   gap: 24px;
   padding: 0 6px 0 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(10, 10, 10, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--white);
@@ -518,7 +553,7 @@ a:has(> .logo) {
   background: none;
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.78);
   text-decoration: none;
@@ -554,7 +589,7 @@ a:has(> .logo) {
   left: 50%;
   min-width: 200px;
   padding: 8px;
-  border-radius: 18px;
+  border-radius: var(--radius-panel);
   background: rgba(10, 10, 10, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 16px 40px rgba(10, 10, 10, 0.22);
@@ -587,9 +622,9 @@ a:has(> .logo) {
 .site-header__sub a {
   display: block;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: rgba(255, 255, 255, 0.82);
   text-decoration: none;
   white-space: nowrap;
@@ -630,7 +665,7 @@ a:has(> .logo) {
   width: 44px;
   height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -659,24 +694,55 @@ a:has(> .logo) {
   transform: translateY(-3.25px) rotate(-45deg);
 }
 
+.menu-btn--close {
+  display: grid;
+  position: absolute;
+  top: 12px;
+  right: var(--gutter);
+  background: var(--surface-dark);
+  color: var(--white);
+}
+
+.menu-btn--close span:first-child {
+  transform: translateY(3.25px) rotate(45deg);
+}
+
+.menu-btn--close span:last-child {
+  transform: translateY(-3.25px) rotate(-45deg);
+}
+
 /* Full-screen menu on phones and tablets: fades in, links rise one by one. */
 .site-menu {
   position: fixed;
   inset: 0;
   z-index: 90;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 40px;
   padding: calc(var(--header-h) + 32px) var(--gutter) 32px;
   background: var(--ink);
-  color: var(--white);
+  color: var(--text-inverse);
   overflow-y: auto;
   opacity: 0;
   visibility: hidden;
   transition:
     opacity 0.3s ease,
     visibility 0s linear 0.3s;
+}
+
+.site-menu:not([open]) {
+  display: none;
+}
+
+.site-menu::backdrop {
+  background: transparent;
 }
 
 .site-menu.is-open {
@@ -694,7 +760,7 @@ a:has(> .logo) {
 .site-menu__label {
   margin-bottom: 4px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.5);
@@ -707,7 +773,7 @@ a:has(> .logo) {
 .site-menu__links a {
   display: inline-block;
   font-size: clamp(28px, 7.5vw, 44px);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
   line-height: 1.2;
   text-decoration: none;
@@ -732,12 +798,13 @@ a:has(> .logo) {
   display: grid;
   gap: 6px;
   font-size: 15px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--text-inverse-secondary);
 }
 
 .site-menu__foot a {
   color: var(--white);
   text-decoration: none;
+  padding-block: var(--space-1);
 }
 
 @media (min-width: 992px) {
@@ -905,7 +972,7 @@ a:has(> .logo) {
 .fnum {
   font-size: 14px;
   font-weight: 700;
-  color: var(--green);
+  color: var(--text-accent);
 }
 
 .pair,
@@ -985,8 +1052,8 @@ a:has(> .logo) {
   top: 8px;
   width: 11px;
   height: 6px;
-  border-left: 2px solid var(--green);
-  border-bottom: 2px solid var(--green);
+  border-left: 2px solid var(--action-primary);
+  border-bottom: 2px solid var(--action-primary);
   transform: rotate(-45deg);
 }
 
@@ -1236,8 +1303,8 @@ a:has(> .logo) {
 /* --------------------------------------------------------------- News */
 
 .news {
-  background: #0b0b0d;
-  color: var(--white);
+  background: var(--surface-dark);
+  color: var(--text-inverse);
   padding-block: clamp(72px, 8vw, 120px);
 }
 
@@ -1262,7 +1329,7 @@ a:has(> .logo) {
   gap: 20px;
   height: 58px;
   padding: 0 22px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--white);
   color: var(--ink);
   font-size: 17px;
@@ -1295,7 +1362,7 @@ a:has(> .logo) {
 .news__figure {
   position: relative;
   aspect-ratio: 16 / 9;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   overflow: hidden;
   background: var(--ink-3);
   display: grid;
@@ -1316,7 +1383,7 @@ a:has(> .logo) {
   display: block;
   margin-top: 26px;
   font-size: 13px;
-  color: #77777d;
+  color: var(--text-inverse-secondary);
 }
 
 .news__headline {
@@ -1331,13 +1398,19 @@ a:has(> .logo) {
   margin-top: 14px;
   font-size: 17px;
   line-height: 1.6;
-  color: #8d8d93;
+  color: var(--text-inverse-secondary);
 }
 
 .news__card--link:hover .news__headline {
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
+}
+
+.news__card--link:focus-visible .news__headline {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
 }
 
 .news-page .news {
@@ -1349,7 +1422,7 @@ a:has(> .logo) {
 
 .site-footer {
   background: var(--ink);
-  color: var(--white);
+  color: var(--text-inverse);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -1379,7 +1452,7 @@ a:has(> .logo) {
   margin-top: 24px;
   font-size: 17px;
   line-height: 1.6;
-  color: var(--soft-dark);
+  color: var(--text-inverse-secondary);
 }
 
 .site-footer__list > div {
@@ -1396,7 +1469,7 @@ a:has(> .logo) {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--soft-dark);
+  color: var(--text-inverse-secondary);
 }
 
 .site-footer__list dd {
@@ -1442,7 +1515,7 @@ a:has(> .logo) {
 .site-footer__cols a {
   font-size: 14px;
   text-decoration: none;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--text-inverse-secondary);
   transition: color 0.2s;
 }
 
@@ -1474,7 +1547,7 @@ a:has(> .logo) {
 
 .contact__form {
   background: var(--paper);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   padding: clamp(22px, 3.5vw, 48px);
 }
 
@@ -1510,8 +1583,8 @@ a:has(> .logo) {
   padding: 0 16px;
   font-size: 16px;
   background: var(--white);
-  border: 1px solid #d6d6d2;
-  border-radius: 12px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-control);
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
@@ -1537,9 +1610,10 @@ a:has(> .logo) {
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  outline: none;
-  border-color: var(--ink);
-  box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.08);
+  outline: 3px solid var(--focus-color);
+  outline-offset: 2px;
+  border-color: var(--focus-color);
+  box-shadow: 0 0 0 2px rgba(4, 107, 61, 0.18);
 }
 
 .field [aria-invalid="true"] {
@@ -1549,7 +1623,7 @@ a:has(> .logo) {
 .field__error {
   margin-top: 6px;
   font-size: 14px;
-  color: #b3261e;
+  color: var(--status-error);
 }
 
 .form__hp {
@@ -1583,13 +1657,13 @@ a:has(> .logo) {
 }
 
 .form__status--ok {
-  background: #e4f4ec;
-  color: var(--green-dark);
+  background: var(--status-success-surface);
+  color: var(--status-success);
 }
 
 .form__status--error {
-  background: #fdecea;
-  color: #8f1f17;
+  background: var(--status-error-surface);
+  color: var(--status-error);
 }
 
 .details > div {
@@ -1631,9 +1705,10 @@ a:has(> .logo) {
 .details__wa {
   font-size: 13px;
   font-weight: 500;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 4px 12px;
+  min-height: 40px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  padding: 7px 14px;
   transition:
     background-color 0.2s,
     color 0.2s;
@@ -1701,7 +1776,7 @@ a:has(> .logo) {
 }
 
 .fold > summary:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 3px solid var(--focus-color);
   outline-offset: 4px;
   border-radius: 6px;
 }
@@ -1810,7 +1885,7 @@ a:has(> .logo) {
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
 }
 
 .table {
@@ -1834,7 +1909,7 @@ a:has(> .logo) {
 
 .table thead th {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--soft);
@@ -1928,14 +2003,14 @@ a:has(> .logo) {
   }
 
   .site-header .btn {
-    --h: 40px;
+    --h: 44px;
     padding: 0 12px 0 16px;
     font-size: 14px;
   }
 
   .menu-btn {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 
   .menu-btn span {
@@ -1944,11 +2019,11 @@ a:has(> .logo) {
   }
 
   .menu-btn span:first-child {
-    top: 16px;
+    top: 18px;
   }
 
   .menu-btn span:last-child {
-    bottom: 16px;
+    bottom: 18px;
   }
 
   .logo__word {

@@ -3,8 +3,6 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
-import { PageTransitions } from "@/components/PageTransitions";
-import { SmoothScroll } from "@/components/SmoothScroll";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -45,8 +43,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <SmoothScroll />
-        <PageTransitions />
         <Header />
         <main id="main">{children}</main>
         <Footer />

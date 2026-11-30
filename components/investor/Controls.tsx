@@ -79,8 +79,8 @@ export function Tabs<T extends string>({ tabs, active, onSelect }: { tabs: TabDe
 
   const onKey = (event: React.KeyboardEvent) => {
     const i = tabs.findIndex((t) => t.id === active);
-    const next = event.key === "ArrowRight" ? i + 1 : event.key === "ArrowLeft" ? i - 1 : -2;
-    if (next === -2) return;
+    const next = event.key === "ArrowRight" ? i + 1 : event.key === "ArrowLeft" ? i - 1 : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+    if (next < 0) return;
     event.preventDefault();
     const tab = tabs[(next + tabs.length) % tabs.length];
     onSelect(tab.id);
@@ -98,7 +98,7 @@ export function Tabs<T extends string>({ tabs, active, onSelect }: { tabs: TabDe
           id={`t-${t.id}`}
           data-tab={t.id}
           aria-selected={t.id === active}
-          aria-controls={`v-${t.id}`}
+          aria-controls={t.id === active ? `v-${t.id}` : undefined}
           tabIndex={t.id === active ? 0 : -1}
           onClick={() => onSelect(t.id)}
         >
@@ -128,7 +128,6 @@ export function CopyChip({ text }: { text: string }) {
           () => undefined,
         );
       }}
-      aria-label={`Copy ${text}`}
     >
       <span>{text}</span>
       <span className="chip-copy__note" aria-live="polite">

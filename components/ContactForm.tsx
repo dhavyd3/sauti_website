@@ -73,7 +73,7 @@ export function ContactForm() {
 
       <div className="form__pair">
         <div className="field">
-          <label htmlFor="cf-name">Name</label>
+          <label htmlFor="cf-name">Name <span aria-hidden="true">(required)</span></label>
           <input id="cf-name" name="name" type="text" autoComplete="name" required {...fieldProps("name")} />
           {errors.name && <p id="cf-name-error" className="field__error">{errors.name}</p>}
         </div>
@@ -87,7 +87,7 @@ export function ContactForm() {
 
       <div className="form__pair">
         <div className="field">
-          <label htmlFor="cf-email">Email</label>
+          <label htmlFor="cf-email">Email <span aria-hidden="true">(required)</span></label>
           <input id="cf-email" name="email" type="email" autoComplete="email" inputMode="email" required {...fieldProps("email")} />
           {errors.email && <p id="cf-email-error" className="field__error">{errors.email}</p>}
         </div>
@@ -111,7 +111,7 @@ export function ContactForm() {
       </div>
 
       <div className="field">
-        <label htmlFor="cf-message">Message</label>
+        <label htmlFor="cf-message">Message <span aria-hidden="true">(required)</span></label>
         <textarea id="cf-message" name="message" rows={6} required {...fieldProps("message")} />
         {errors.message && <p id="cf-message-error" className="field__error">{errors.message}</p>}
       </div>

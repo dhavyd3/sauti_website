@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { ButtonLink } from "./Button";
 import { Logo } from "./Logo";
 import { companyNav, mainNav, site } from "@/lib/site";
@@ -38,8 +38,11 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [companyOpen, setCompanyOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDialogElement>(null);
   const companyRef = useRef<HTMLLIElement>(null);
   const pointerType = useRef("");
+  const focusPageAfterMenuNavigation = useRef(false);
+  const previousPathname = useRef(pathname);
 
   // Pill and hide-on-scroll.
   useEffect(() => {
@@ -78,20 +81,38 @@ export function Header() {
     };
   }, []);
 
-  // A new page starts with the bar in view.
+  // A new page starts with the bar in view. Menu navigation moves focus to
+  // the new page heading so screen-reader users hear the new context.
   useEffect(() => {
     if (headerRef.current) headerRef.current.dataset.hidden = "false";
+    if (previousPathname.current !== pathname) {
+      previousPathname.current = pathname;
+      if (focusPageAfterMenuNavigation.current) {
+        focusPageAfterMenuNavigation.current = false;
+        requestAnimationFrame(() => {
+          const heading = document.querySelector<HTMLElement>("#main h1");
+          if (!heading) return;
+          heading.tabIndex = -1;
+          heading.focus();
+        });
+      }
+    }
   }, [pathname]);
 
-  // Lock page scroll while the phone menu is open; Escape closes it.
+  // A native modal keeps keyboard focus within the menu and makes the page
+  // behind it inert. Closing restores focus to the menu trigger.
   useEffect(() => {
     if (!open) return;
+    const dialog = menuRef.current;
+    if (!dialog) return;
+    const previousOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
+    if (!dialog.open) dialog.showModal();
+    const frame = requestAnimationFrame(() => dialog.querySelector<HTMLButtonElement>(".menu-btn--close")?.focus());
     return () => {
-      document.documentElement.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
+      cancelAnimationFrame(frame);
+      document.documentElement.style.overflow = previousOverflow;
+      if (dialog.open) dialog.close();
     };
   }, [open]);
 
@@ -119,6 +140,11 @@ export function Header() {
     setCompanyOpen(false);
   };
 
+  const navigateFromMenu = (event: MouseEvent<HTMLAnchorElement>) => {
+    focusPageAfterMenuNavigation.current = event.currentTarget.pathname !== pathname;
+    close();
+  };
+
   const current = (href: string) => (href === pathname ? "page" : undefined);
   const companyCurrent = companyNav.some((item) => item.href === pathname);
 
@@ -134,7 +160,7 @@ export function Header() {
             <ul>
               {mainNav.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className="site-header__link">
+                  <Link href={item.href} className="site-header__link" aria-current={current(item.href)}>
                     {item.label}
                   </Link>
                 </li>
@@ -143,7 +169,9 @@ export function Header() {
                 ref={companyRef}
                 className={`site-header__company${companyOpen ? " is-open" : ""}`}
                 onPointerEnter={(event) => event.pointerType === "mouse" && setCompanyOpen(true)}
-                onPointerLeave={(event) => event.pointerType === "mouse" && setCompanyOpen(false)}
+                onPointerLeave={(event) => {
+                  if (event.pointerType === "mouse" && !event.currentTarget.contains(document.activeElement)) setCompanyOpen(false);
+                }}
                 onBlur={(event) => {
                   if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setCompanyOpen(false);
                 }}
@@ -203,7 +231,20 @@ export function Header() {
         </div>
       </header>
 
-      <div id="site-menu" className={`site-menu${open ? " is-open" : ""}`} aria-hidden={!open} inert={!open}>
+      <dialog
+        ref={menuRef}
+        id="site-menu"
+        className={`site-menu${open ? " is-open" : ""}`}
+        aria-label="Site navigation"
+        onCancel={(event) => {
+          event.preventDefault();
+          close();
+        }}
+      >
+        <button type="button" className="menu-btn menu-btn--close" aria-label="Close menu" onClick={close}>
+          <span />
+          <span />
+        </button>
         <nav aria-label="Menu">
           {MENU_GROUPS.map((group) => (
             <div key={group.id} className="site-menu__group">
@@ -211,7 +252,7 @@ export function Header() {
               <ul className="site-menu__links">
                 {group.items.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href} aria-current={current(item.href)} onClick={close} style={{ "--i": item.index } as CSSProperties}>
+                    <Link href={item.href} aria-current={current(item.href)} onClick={navigateFromMenu} style={{ "--i": item.index } as CSSProperties}>
                       {item.label}
                     </Link>
                   </li>
@@ -228,7 +269,7 @@ export function Header() {
             </a>
           ))}
         </div>
-      </div>
+      </dialog>
     </>
   );
 }

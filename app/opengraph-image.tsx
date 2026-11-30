@@ -35,7 +35,6 @@ export default async function OpengraphImage() {
         </div>
         <div style={{ display: "flex", flex: 1, paddingTop: 56, paddingRight: 56 }}>
           <div style={{ display: "flex", width: "100%", height: 640, overflow: "hidden", background: "#fff", borderRadius: 20 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={shot} width={412} height={771} alt="" style={{ objectFit: "cover", objectPosition: "top" }} />
           </div>
         </div>
