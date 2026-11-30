@@ -1939,7 +1939,11 @@ a:has(> .logo) {
   }
 
   .site-header__bar {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .site-header__logo {
+    min-width: 0;
   }
 
   .menu-btn {
@@ -2084,5 +2088,29 @@ a:has(> .logo) {
 
   .actions .btn {
     flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-header__bar {
+    gap: 8px;
+    padding-left: 10px;
+  }
+
+  .site-header__actions {
+    gap: 4px;
+  }
+
+  .site-header .logo {
+    gap: 6px;
+  }
+
+  .site-header .logo__word {
+    font-size: 20px;
+  }
+
+  .site-header .site-header__cta {
+    padding-inline: 8px 10px;
+    font-size: 13px;
   }
 }
